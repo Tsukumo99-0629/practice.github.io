@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文化祭会員証</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background: linear-gradient(135deg, #00C300 0%, #009900 100%); /* LINEカラー風 */
+            color: white;
+            width: 300px;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .school-name { font-size: 14px; opacity: 0.9; }
+        .title { font-size: 24px; font-weight: bold; margin: 10px 0; }
+        .user-info { margin: 20px 0; background: rgba(255,255,255,0.2); padding: 15px; border-radius: 10px; }
+        .qr-placeholder {
+            background: white;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            font-weight: bold;
+        }
+        .footer { margin-top: 15px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="school-name">2026年度 〇〇高校</div>
+        <div class="title">文化祭 会員証</div>
+        
+        <div class="user-info">
+            <h3>GUEST</h3>
+            <p>ようこそ！</p>
+        </div>
+
+        <div class="qr-placeholder">
+            QR CODE
+        </div>
+
+        <div class="footer">
+            提示して入場してください
+        </div>
+    </div>
+
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <script>
+        // ここにLIFFの初期化コードなどを書きます
+        // liff.init({ liffId: "あなたのLIFF_ID" })...
+    </script>
+</body>
+</html>
