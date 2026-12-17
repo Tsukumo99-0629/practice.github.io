@@ -1,0 +1,17 @@
+{
+  "name": "portal-ar",
+  "version": "1.0.0",
+  "description": "学校からポータルをくぐって360°動画/劇場へ（8th Wall + three.js）",
+  "scripts": {
+    "vendor": "bash scripts/vendor.sh",
+    "serve": "npx --yes http-server -p 8080 -c-1 .",
+    "serve:https": "npx --yes http-server -S -C cert.pem -K key.pem -p 8443 -c-1 .",
+    "package": "bash scripts/package.sh"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@8thwall/engine-binary": "^1.0.0",
+    "three": "^0.187.0"
+  }
+}

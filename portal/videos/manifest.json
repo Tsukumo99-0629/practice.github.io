@@ -1,0 +1,6 @@
+{
+  "videos": [
+    { "src": "sample_360.mp4", "title": "サンプル 360°", "type": "360", "heading": 0 },
+    { "src": "sample_2d.mp4",  "title": "サンプル 2D（劇場）" }
+  ]
+}

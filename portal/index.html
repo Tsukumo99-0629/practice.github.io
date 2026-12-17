@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Portal — 学校からのポータル</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- 設定（Google Drive フォルダなど） -->
+  <script src="config.js"></script>
+  <!-- 8th Wall エンジン（同梱版。オフラインでも可）-->
+  <script src="vendor/8thwall/xr.js" async crossorigin="anonymous" data-preload-chunks="slam"></script>
+  <script type="importmap">
+    { "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <canvas id="camerafeed"></canvas>
+  <canvas id="scene"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="top">
+      <div id="placeLabel" class="pill">🏫 学校</div>
+      <div id="modeLabel" class="pill small"></div>
+      <div id="compass" class="pill" hidden><div id="needle">▲<span>N</span></div></div>
+    </div>
+    <div id="hint" class="hint"></div>
+    <div id="portalArrow" hidden>➤<span>ポータル</span></div>
+    <div id="joystick"><div id="knob"></div></div>
+    <div class="bottom">
+      <div class="controls">
+        <button id="btnPlay" title="再生/一時停止">⏸</button>
+        <button id="btnMute" title="音声">🔊</button>
+        <button id="btnSummon" title="ポータルを目の前に開く">✦ ポータル</button>
+        <button id="btnBack" title="学校へ戻る" hidden>🏫 戻る</button>
+      </div>
+      <div id="videoList"></div>
+    </div>
+    <img id="poweredBy" src="vendor/8thwall/resources/powered-by.svg" alt="Powered by 8th Wall" hidden />
+  </div>
+
+  <!-- スタート画面 -->
+  <div id="start">
+    <div class="card">
+      <div class="ring"></div>
+      <h1>PORTAL</h1>
+      <p class="lead">学校に開いたポータルをくぐると、<br />360°動画の世界や大劇場へ。</p>
+      <ul class="notes">
+        <li>カメラ・モーションセンサー・位置情報の許可をお願いします</li>
+        <li>周りに十分なスペースがある場所で、スマホを立てて持ってください</li>
+        <li>ポータルの輪の中にスマホを通すと、向こう側の世界に入れます</li>
+      </ul>
+      <button id="startBtn" disabled>はじめる</button>
+      <div id="status">読み込み中…</div>
+      <p class="credit">AR: 8th Wall Engine © Niantic Spatial, Inc. —
+        <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">XR Engine License Agreement</a>（無保証）</p>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
