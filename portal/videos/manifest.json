@@ -1,6 +1,7 @@
 {
   "videos": [
-    { "src": "sample_360.mp4", "title": "サンプル 360°", "type": "360", "heading": 0 },
-    { "src": "sample_2d.mp4",  "title": "サンプル 2D（劇場）" }
+    { "src": "courtyard_concert.mp4", "title": "中庭の演奏", "type": "2d" },
+    { "src": "bicycle.mp4", "title": "自転車", "type": "2d" },
+    { "src": "sample_360.mp4", "title": "サンプル 360°", "type": "360", "heading": 0 }
   ]
 }
