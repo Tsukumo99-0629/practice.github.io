@@ -66,3 +66,9 @@ body.mode-desktop #joystick { display: none; }
 @keyframes spin { to { transform: rotate(-360deg); } }
 .credit { margin-top: 18px; font-size: 10px; opacity: .5; line-height: 1.5; }
 .credit a { color: inherit; }
+#lock { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0,0,0,.94); text-align: center; }
+#lock[hidden] { display: none; }
+#lock .lockIcon { font-size: 48px; }
+#lock h2 { font-weight: 500; }
+#lock p { opacity: .85; line-height: 1.7; }
+#lock button { margin-top: 12px; padding: 12px 28px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; font-size: 15px; }

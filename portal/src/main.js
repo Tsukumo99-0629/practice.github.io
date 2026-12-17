@@ -21,6 +21,7 @@ const CFG = Object.assign(
     nearestRadius: 3000,
     maxPixelRatio: 1.75,
     models: { school: '', theater: '' },
+    geofence: { enabled: true, name: '大阪府立八尾高校', lat: 34.62359, lng: 135.5951, radius: 400 },
   },
   window.PORTAL_CONFIG || {},
 );
@@ -45,6 +46,8 @@ const ui = {
   knob: $('#knob'),
   badge: $('#poweredBy'),
   modeLabel: $('#modeLabel'),
+  lock: $('#lock'),
+  lockMsg: $('#lockMsg'),
 };
 const setStatus = (t) => (ui.status.textContent = t);
 
@@ -203,6 +206,74 @@ function pickInitialVideo() {
 }
 
 // ================= 起動 =================
+// ---- ジオフェンス：指定した場所の近くでだけ使えるようにする ----
+const fence = CFG.geofence || {};
+let fenceOK = !fence.enabled;
+let outsideCount = 0;
+function fenceDistance(p) {
+  return distanceMeters(p, fence);
+}
+function insideFence(p) {
+  // GPS の誤差（最大150m）は利用者に有利に見る
+  return fenceDistance(p) - Math.min(p.accuracy || 0, 150) <= fence.radius;
+}
+function lock(msg) {
+  fenceOK = false;
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  library = [];
+  renderList();
+  started = false;
+  ui.lockMsg.textContent = msg;
+  ui.lock.hidden = false;
+  ui.overlay.classList.add('hide');
+}
+function checkLocation() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve({ ok: false, msg: 'この端末では位置情報が使えないため、利用できません。' });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const p = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+        geo.position = p;
+        if (insideFence(p)) resolve({ ok: true });
+        else {
+          const d = fenceDistance(p);
+          resolve({ ok: false, msg: `この体験は${fence.name}の敷地内でのみ利用できます。（現在地から約${d < 1000 ? Math.round(d) + 'm' : (d / 1000).toFixed(1) + 'km'}）` });
+        }
+      },
+      (err) => resolve({ ok: false, msg: err.code === 1 ? '位置情報の利用が許可されていません。ブラウザの設定で位置情報を許可してから、もう一度開いてください。' : '現在地を取得できませんでした。屋外や窓際で、もう一度お試しください。' }),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  });
+}
+function watchFence() {
+  geo.onChange((p) => {
+    if (!fenceOK) return;
+    if (insideFence(p)) outsideCount = 0;
+    else if (++outsideCount >= 2) lock(`${fence.name}の敷地を離れたため、終了しました。`);
+  });
+  geo.start();
+}
+
+ui.startBtn.disabled = false;
+if (fence.enabled) {
+  ui.startBtn.textContent = '現在地を確認する';
+  setStatus(`${fence.name}の敷地内でのみ利用できます`);
+  ui.startBtn.addEventListener('click', async (e) => {
+    if (fenceOK) return;
+    e.stopImmediatePropagation();
+    ui.startBtn.disabled = true;
+    setStatus('現在地を確認中…');
+    const r = await checkLocation();
+    if (!r.ok) return lock(r.msg);
+    fenceOK = true;
+    watchFence();
+    await boot();
+    ui.startBtn.textContent = 'はじめる';
+  }, { capture: true });
+}
+
 async function boot() {
   setStatus('動画ライブラリを読み込み中…');
   const { videos, errors } = await loadLibrary(CFG, setStatus);
@@ -227,7 +298,7 @@ ui.startBtn.addEventListener('click', async () => {
   audio.attachVideo(video);
   const motionOK = await requestMotionPermission();
   if (CFG.useCompass) compass.start();
-  if (CFG.useGeolocation) geo.start();
+  if (CFG.useGeolocation && !fence.enabled) geo.start();
   const first = pickInitialVideo();
   if (first) selectVideo(first, true);
   started = true;
@@ -494,7 +565,7 @@ function updateHud() {
 
 updatePlaceLabel();
 requestAnimationFrame(frame);
-boot();
+if (!fence.enabled) boot();
 
 // デバッグ用
 window.__portal = { teleport: (x, y, z) => { tracker.position.set(x, y, z); joyOffset.set(0, 0, 0); lastSide = portal.toLocal(new THREE.Vector3(x, y, z)).z >= 0 ? 1 : -1; }, setWorld: (n) => { current = { school, theater, '360': world360 }[n]; updatePlaceLabel(); }, portal, tracker, school, theater, world360, get current() { return current; }, selectVideo, library: () => library, summonPortal, joyOffset };

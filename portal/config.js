@@ -21,6 +21,9 @@ window.PORTAL_CONFIG = {
   autoSelectNearest: true,
   nearestRadius: 3000,         // この距離(m)以内に撮影地がある動画を自動選択
 
+  // この場所の半径(m)以内でだけ使える（離れると自動で終了）
+  geofence: { enabled: true, name: '大阪府立八尾高校', lat: 34.62359, lng: 135.5951, radius: 400 },
+
   maxPixelRatio: 1.75,
   // さらに写実的にしたい場合は GLB モデルを指定（空なら手続き生成）
   models: { school: '', theater: '' },

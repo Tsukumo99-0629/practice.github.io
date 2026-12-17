@@ -61,6 +61,16 @@
     </div>
   </div>
 
+  <!-- 場所の外では利用できない -->
+  <div id="lock" hidden>
+    <div class="card">
+      <div class="lockIcon">📍</div>
+      <h2>ここでは利用できません</h2>
+      <p id="lockMsg"></p>
+      <button onclick="location.reload()">もう一度確認する</button>
+    </div>
+  </div>
+
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
