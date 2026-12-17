@@ -31,6 +31,39 @@ export class Tracker {
     this._yaw = 0;
     this._pitch = 0;
     this._keys = new Set();
+    // センサーからの生の姿勢（ここから滑らかにして position/quaternion に反映）
+    this._rawPos = this.position.clone();
+    this._rawQuat = new THREE.Quaternion();
+    this._fresh = true;
+    this.smoothing = 1; // 0=なし 1=標準 2=強め
+  }
+
+  /** 揺れを抑えつつ、速い動きには遅れずに追従する（速度に応じて追従の速さを変える） */
+  _smooth(dt) {
+    if (this._fresh) {
+      this.position.copy(this._rawPos);
+      this.quaternion.copy(this._rawQuat);
+      this._fresh = false;
+      return;
+    }
+    const dp = this._rawPos.distanceTo(this.position);
+    if (dp > 0.6) {
+      // 再センタリングなどの大ジャンプは即座に反映
+      this.position.copy(this._rawPos);
+      this.quaternion.copy(this._rawQuat);
+      return;
+    }
+    const k = this.smoothing;
+    if (!k) {
+      this.position.copy(this._rawPos);
+      this.quaternion.copy(this._rawQuat);
+      return;
+    }
+    const ang = this.quaternion.angleTo(this._rawQuat);
+    const tp = (0.05 * k) / (1 + dp * 30);
+    const tr = (0.045 * k) / (1 + ang * 10);
+    this.position.lerp(this._rawPos, 1 - Math.exp(-dt / tp));
+    this.quaternion.slerp(this._rawQuat, 1 - Math.exp(-dt / tr));
   }
 
   async startXR8(camCanvas) {
@@ -65,8 +98,8 @@ export class Tracker {
           onUpdate: ({ processCpuResult }) => {
             const r = processCpuResult && processCpuResult.reality;
             if (!r) return;
-            this.position.set(r.position.x, r.position.y, r.position.z);
-            this.quaternion.set(r.rotation.x, r.rotation.y, r.rotation.z, r.rotation.w);
+            this._rawPos.set(r.position.x, r.position.y, r.position.z);
+            this._rawQuat.set(r.rotation.x, r.rotation.y, r.rotation.z, r.rotation.w);
             if (r.intrinsics) (this.projection ||= new THREE.Matrix4()).fromArray(r.intrinsics);
             this.trackingStatus = r.trackingStatus;
             this.hasPose = true;
@@ -94,6 +127,7 @@ export class Tracker {
     if (this.mode === 'xr8') this.XR8.XrController.recenter();
     else {
       this.position.set(0, this.eyeHeight, 0);
+      this._rawPos.copy(this.position);
       this._yawOffset = this._rawYaw ?? 0;
       this._yaw = 0;
     }
@@ -119,7 +153,7 @@ export class Tracker {
       this._rawYaw = Math.atan2(-f.x, -f.z);
       if (this._yawOffset == null) this._yawOffset = this._rawYaw;
       qYaw.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this._yawOffset);
-      this.quaternion.copy(qYaw.multiply(q));
+      this._rawQuat.copy(qYaw.multiply(q));
       this.hasPose = true;
     });
     this.hasPose = true;
@@ -145,6 +179,7 @@ export class Tracker {
   }
 
   update(dt) {
+    if (this.mode === 'xr8' || this.mode === 'gyro') this._smooth(dt);
     if (this.mode === 'desktop') {
       this.quaternion.setFromEuler(new THREE.Euler(this._pitch, this._yaw, 0, 'YXZ'));
       const k = this._keys, v = new THREE.Vector3();

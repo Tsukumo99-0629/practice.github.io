@@ -149,12 +149,11 @@ export class TheaterWorld {
       for (let z = SCREEN_Z + 4; z < BACK_Z - 1; z += 5) {
         const s = add(new THREE.SphereGeometry(0.18, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), sconceMat, sx * (ROOM_W / 2 - 0.1), 4.2, z);
         s.rotation.z = sx * Math.PI / 2;
-        const l = new THREE.SpotLight(0xffc27a, 18, 9, 1.0, 0.8, 1.8);
-        l.position.set(sx * (ROOM_W / 2 - 0.3), 4.0, z);
-        l.target.position.set(sx * (ROOM_W / 2 - 1.0), 7.0, z);
-        R.add(l, l.target);
-        this.houseLights.push({ light: l, base: 18 });
       }
+      const l = new THREE.PointLight(0xffc27a, 60, 30, 1.6);
+      l.position.set(sx * (ROOM_W / 2 - 1.5), 5.5, 0);
+      R.add(l);
+      this.houseLights.push({ light: l, base: 60 });
     }
     const fill = new THREE.HemisphereLight(0x6070a0, 0x200810, 0.5);
     this.scene.add(fill);
@@ -368,7 +367,7 @@ export class TheaterWorld {
     // スクリーン映像の平均色を取得して照り返しに使う
     this._sampleT -= dt;
     if (playing && this._sampleT <= 0) {
-      this._sampleT = 0.12;
+      this._sampleT = 0.25;
       try {
         this._sampleCtx.drawImage(ctx.video, 0, 0, 16, 9);
         const d = this._sampleCtx.getImageData(0, 0, 16, 9).data;
@@ -383,7 +382,7 @@ export class TheaterWorld {
       }
     }
     const tgt = playing ? this._target || this.screenColor : new THREE.Color(0.25, 0.25, 0.27);
-    this.screenColor.lerp(tgt, 1 - Math.exp(-dt * 8));
+    this.screenColor.lerp(tgt, 1 - Math.exp(-dt * 5));
     const lum = this.screenColor.r * 0.3 + this.screenColor.g * 0.59 + this.screenColor.b * 0.11;
     this.screenLight.color.copy(this.screenColor).multiplyScalar(1 / Math.max(lum, 0.05));
     this.screenLight.intensity = 7 * lum + 0.4;

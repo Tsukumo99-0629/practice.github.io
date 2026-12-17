@@ -65,14 +65,40 @@ renderer.shadowMap.autoUpdate = false;
 
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.02, 400);
 const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true });
-
-window.addEventListener('resize', () => {
+// ポータルの向こう側は少し低い解像度で十分（負荷を大きく減らせる）
+const RT_SCALE = 0.6;
+const rt = new THREE.WebGLRenderTarget(Math.round(size.x * RT_SCALE), Math.round(size.y * RT_SCALE), { type: THREE.HalfFloatType, depthBuffer: true });
+function resizeAll() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   camera.aspect = window.innerWidth / window.innerHeight;
   const s = renderer.getDrawingBufferSize(new THREE.Vector2());
-  rt.setSize(s.x, s.y);
-});
+  rt.setSize(Math.round(s.x * RT_SCALE), Math.round(s.y * RT_SCALE));
+}
+// フレームレートを見て解像度を自動調整（カクつき防止）
+let pixelRatio = Math.min(window.devicePixelRatio, CFG.maxPixelRatio);
+let perfT = 0, perfFrames = 0;
+function adaptQuality(dt) {
+  perfT += dt;
+  perfFrames++;
+  if (perfT < 1.5) return;
+  const fps = perfFrames / perfT;
+  perfT = 0;
+  perfFrames = 0;
+  const max = Math.min(window.devicePixelRatio, CFG.maxPixelRatio);
+  let next = pixelRatio;
+  if (fps < 40 && pixelRatio > 0.9) next = Math.max(0.9, pixelRatio - 0.25);
+  else if (fps > 56 && pixelRatio < max) next = Math.min(max, pixelRatio + 0.125);
+  if (next !== pixelRatio) {
+    pixelRatio = next;
+    renderer.setPixelRatio(pixelRatio);
+    resizeAll();
+  }
+}
+const portalSphere = new THREE.Sphere();
+const frustum = new THREE.Frustum();
+const projView = new THREE.Matrix4();
+
+window.addEventListener('resize', () => resizeAll());
 
 // ---------- ワールド ----------
 const portal = new Portal({ radius: CFG.portal.radius });
@@ -469,6 +495,7 @@ function frame() {
   const now = performance.now();
   const dt = Math.min((now - lastT) / 1000, 0.1);
   lastT = now;
+  if (started) adaptQuality(dt);
   tracker.update(dt);
 
   // ジョイスティック移動（カメラの向き基準）
@@ -499,7 +526,13 @@ function frame() {
   const other = current === school ? destination : school;
 
   // ---- 向こう側をレンダーターゲットへ ----
-  if (portal.isOpen && other) {
+  // ポータルが画面に映っている時だけ向こう側を描く
+  setCamera(current);
+  projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(projView);
+  portalSphere.set(portal.group.position, portal.radius * 1.3);
+  const portalVisible = frustum.intersectsSphere(portalSphere);
+  if (portal.isOpen && other && portalVisible) {
     setCamera(other);
     other.update(dt, ctx);
     render(other, rt);
